@@ -893,9 +893,6 @@
           <div class="pipe-desc">Fetch all provider data once in parallel and merge the response.</div>
         </div>
       </div>
-      <p class="section-sub" style="margin-top:12px">
-        Key-to-owner resolution is declared per object in the schema mapping — there is no global <code>ownerIdArgument</code>, so multi-object GraphQL queries resolve each object independently.
-      </p>
     </section>
 
     <!-- Core Rules -->
@@ -936,12 +933,15 @@
       <div class="section-head">
         <h2>Design Notes</h2>
       </div>
-      <div class="callouts-2" style="margin-bottom:0">
+      <div class="rules-grid">
         <div class="callout">
-          <strong>Why pre-flight lookup instead of fetch-and-hold:</strong> OpenNDX never receives or buffers protected data before consent, stays stateless across retries, and requires no new provider APIs.
+          <strong>No global <code>ownerIdArgument</code>:</strong> Key and owner resolution is declared per object in the schema mapping, so multi-object GraphQL queries resolve each object independently.
         </div>
         <div class="callout">
-          <strong>Future — Persistent Pseudonyms:</strong> <code>nic</code> is only an example consent ID here. Department-scoped pseudonyms fit into the same lookup graph as one more hop (e.g., <code>regNo &rarr; deptPseudonym &rarr; consentID</code>) without making NIC a universal key.
+          <strong>Pre-flight lookup vs. fetch-and-hold:</strong> OpenNDX never receives or buffers protected data before consent, stays stateless across retries, and requires no new provider APIs.
+        </div>
+        <div class="callout">
+          <strong>Future — Persistent Pseudonyms:</strong> <code>nic</code> is only an example consent ID here. Department-scoped pseudonyms fit into the same lookup graph as one more hop (<code>regNo &rarr; deptPseudonym &rarr; consentID</code>).
         </div>
       </div>
     </section>
