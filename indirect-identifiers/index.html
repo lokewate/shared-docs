@@ -1,0 +1,982 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Indirect Identifiers: How the Engine Resolves Keys &amp; Data Owners</title>
+  <style>
+    :root {
+      --bg: #fafaf9;
+      --surface: #ffffff;
+      --surface-subtle: #f5f5f4;
+      --border: #e7e5e4;
+      --border-subtle: #efedea;
+      --fg: #1c1917;
+      --muted: #57534e;
+      --subtle: #78716c;
+      --primary: #0f766e;
+      --primary-fg: #ffffff;
+      --primary-bg: #f0fdfa;
+      --primary-border: #99f6e4;
+      --success: #15803d;
+      --success-bg: #f0fdf4;
+      --success-border: #bbf7d0;
+      --warning: #b45309;
+      --warning-bg: #fffbeb;
+      --warning-border: #fde68a;
+      --danger: #be123c;
+      --danger-bg: #fff1f2;
+      --danger-border: #fecdd3;
+      --slate-bg: #f5f5f4;
+      --slate-fg: #44403c;
+      --slate-border: #d6d3d1;
+    }
+
+    html.dark {
+      --bg: #0c0a09;
+      --surface: #171513;
+      --surface-subtle: #211e1b;
+      --border: #2e2a27;
+      --border-subtle: #262320;
+      --fg: #f5f5f4;
+      --muted: #a8a29e;
+      --subtle: #78716c;
+      --primary: #2dd4bf;
+      --primary-fg: #042f2e;
+      --primary-bg: rgba(45, 212, 191, 0.12);
+      --primary-border: rgba(45, 212, 191, 0.32);
+      --success: #4ade80;
+      --success-bg: rgba(74, 222, 128, 0.11);
+      --success-border: rgba(74, 222, 128, 0.3);
+      --warning: #fbbf24;
+      --warning-bg: rgba(251, 191, 36, 0.12);
+      --warning-border: rgba(251, 191, 36, 0.32);
+      --danger: #fb7185;
+      --danger-bg: rgba(251, 113, 133, 0.12);
+      --danger-border: rgba(251, 113, 133, 0.34);
+      --slate-bg: #262320;
+      --slate-fg: #d6d3d1;
+      --slate-border: #3f3a36;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--fg);
+      line-height: 1.55;
+      font-size: 14px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    code, pre {
+      font-family: "SF Mono", Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 28px 20px 56px;
+    }
+
+    @media (min-width: 640px) {
+      .container { padding: 40px 32px 64px; }
+    }
+
+    /* Header */
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      padding-bottom: 24px;
+      margin-bottom: 28px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .header-copy { max-width: 650px; }
+
+    .eyebrow {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--primary);
+      background: var(--primary-bg);
+      border: 1px solid var(--primary-border);
+      padding: 3px 10px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+
+    h1 {
+      font-size: clamp(22px, 3.2vw, 30px);
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      line-height: 1.18;
+      margin-bottom: 8px;
+    }
+
+    .subtitle {
+      font-size: 15px;
+      color: var(--muted);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 7px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--fg);
+      cursor: pointer;
+      text-decoration: none;
+      transition: opacity 0.15s ease;
+    }
+
+    .btn:hover { opacity: 0.82; }
+
+    section { margin-bottom: 32px; }
+
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    h2 {
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .section-sub {
+      font-size: 12.5px;
+      color: var(--subtle);
+    }
+
+    /* Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 2px 9px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .b-primary { background: var(--primary-bg); color: var(--primary); border: 1px solid var(--primary-border); }
+    .b-success { background: var(--success-bg); color: var(--success); border: 1px solid var(--success-border); }
+    .b-warning { background: var(--warning-bg); color: var(--warning); border: 1px solid var(--warning-border); }
+    .b-danger  { background: var(--danger-bg);  color: var(--danger);  border: 1px solid var(--danger-border); }
+    .b-slate   { background: var(--slate-bg);   color: var(--slate-fg);border: 1px solid var(--slate-border); }
+
+    /* Cards */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 20px;
+    }
+
+    /* Domain model */
+    .model-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+      align-items: center;
+    }
+
+    @media (min-width: 720px) {
+      .model-grid { grid-template-columns: 1fr auto 1fr; }
+    }
+
+    .obj-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 10px;
+      margin-bottom: 8px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .obj-name { font-size: 15px; font-weight: 700; }
+    .obj-prov { font-size: 12px; color: var(--subtle); }
+
+    .field-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 0;
+      font-size: 12.5px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .field-row:last-child { border-bottom: none; padding-bottom: 0; }
+
+    .connector {
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      color: var(--primary);
+    }
+
+    @media (min-width: 720px) {
+      .connector { flex-direction: column; }
+    }
+
+    .connector code {
+      font-size: 11.5px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+
+    .connector svg { transform: rotate(90deg); }
+    @media (min-width: 720px) { .connector svg { transform: rotate(0deg); } }
+
+    /* Toggle pills */
+    .segmented {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px;
+      border-radius: 9px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 12px;
+    }
+
+    .segmented.subtle { background: var(--surface-subtle); }
+
+    .seg-label {
+      padding: 0 6px 0 8px;
+      color: var(--subtle);
+      font-size: 12px;
+    }
+
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .seg-btn.active {
+      background: var(--primary);
+      color: var(--primary-fg);
+    }
+
+    /* Cases */
+    .cases-stack { display: flex; flex-direction: column; gap: 16px; }
+
+    .case-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+
+    .case-title-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .case-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .case-title { font-size: 15.5px; font-weight: 700; }
+
+    .case-desc {
+      font-size: 13.5px;
+      color: var(--muted);
+      margin-bottom: 14px;
+    }
+
+    .case-body {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+      align-items: start;
+    }
+
+    @media (min-width: 760px) {
+      .case-body { grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.45fr); }
+    }
+
+    .query-box {
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 12px 14px;
+      min-width: 0;
+    }
+
+    .mini-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--subtle);
+      margin-bottom: 6px;
+    }
+
+    .query-box pre {
+      font-size: 12.5px;
+      line-height: 1.5;
+      overflow-x: auto;
+      color: var(--fg);
+    }
+
+    .steps { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+
+    .step {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 9px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border-subtle);
+      background: var(--surface);
+      font-size: 12.5px;
+      transition: opacity 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+    }
+
+    .step-tag {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 5px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .step-body { min-width: 0; color: var(--muted); }
+    .step-body code { color: var(--fg); font-size: 12px; word-break: break-word; }
+
+    .return-val {
+      display: block;
+      margin-top: 3px;
+      font-size: 12px;
+      color: var(--subtle);
+    }
+
+    .return-val strong {
+      font-family: "SF Mono", Menlo, Monaco, Consolas, monospace;
+      color: var(--fg);
+    }
+
+    .pending-banner {
+      display: none;
+      margin-top: 5px;
+      font-weight: 600;
+      color: var(--danger);
+      font-size: 12px;
+    }
+
+    .step.blocked {
+      background: var(--danger-bg);
+      border-color: var(--danger-border);
+    }
+
+    .step.blocked .pending-banner { display: block; }
+
+    .dimmed { opacity: 0.34; filter: grayscale(0.45); }
+
+    .parallel-box {
+      border: 1px solid var(--success-border);
+      background: var(--success-bg);
+      border-radius: 8px;
+      padding: 10px 12px;
+      transition: opacity 0.2s ease;
+    }
+
+    .parallel-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    .parallel-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+
+    @media (min-width: 540px) {
+      .parallel-grid { grid-template-columns: 1fr 1fr; }
+    }
+
+    .parallel-call {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-size: 12px;
+    }
+
+    .parallel-call .prov {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--subtle);
+      margin-bottom: 3px;
+    }
+
+    .parallel-call code { font-size: 11.5px; color: var(--fg); word-break: break-word; }
+
+    /* Graph & Pipeline */
+    .svg-wrap { width: 100%; overflow-x: auto; margin: 8px 0 14px; }
+
+    .callouts-2 {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    @media (min-width: 640px) {
+      .callouts-2 { grid-template-columns: 1fr 1fr; }
+    }
+
+    .callout {
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .callout strong { color: var(--fg); }
+
+    .pipeline-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    @media (min-width: 640px) {
+      .pipeline-grid { grid-template-columns: repeat(4, 1fr); }
+    }
+
+    .pipe-step {
+      background: var(--surface-subtle);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 11px 12px;
+    }
+
+    .pipe-title { font-size: 12.5px; font-weight: 700; margin-bottom: 4px; }
+    .pipe-desc { font-size: 12px; color: var(--muted); line-height: 1.45; }
+
+    /* Rules */
+    .rules-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    @media (min-width: 600px) {
+      .rules-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    @media (min-width: 840px) {
+      .rules-grid { grid-template-columns: repeat(3, 1fr); }
+    }
+
+    .rule-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+    }
+
+    .rule-title { font-size: 13px; font-weight: 700; margin-bottom: 5px; }
+    .rule-desc { font-size: 12.5px; color: var(--muted); line-height: 1.5; }
+
+    .hidden { display: none !important; }
+
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #ffffff; }
+      .card, .rule-card { break-inside: avoid; page-break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <header>
+      <div class="header-copy">
+        <div class="eyebrow">Architecture Brief</div>
+        <h1>Indirect Identifiers: How the Engine Resolves Keys &amp; Data Owners</h1>
+        <p class="subtitle">
+          Every query follows one unified pipeline: check policy, resolve any missing keys with identifier-only lookups,
+          verify consent with the owner's primary ID, then fetch all data once in parallel.
+        </p>
+      </div>
+      <div class="header-actions no-print">
+        <a class="btn" href="./indirect-identifiers.pdf" target="_blank" rel="noopener">
+          Download PDF
+        </a>
+        <button type="button" class="btn" onclick="toggleTheme()" id="theme-btn">
+          Dark Mode
+        </button>
+      </div>
+    </header>
+
+    <!-- Domain Model -->
+    <section>
+      <div class="section-head">
+        <h2>The Two Objects</h2>
+        <span class="section-sub">One unified consumer schema over two providers — no new provider APIs</span>
+      </div>
+
+      <div class="model-grid">
+        <div class="card">
+          <div class="obj-head">
+            <div>
+              <div class="obj-name">Vehicle</div>
+              <div class="obj-prov">Provider: DMT (Vehicle Registry)</div>
+            </div>
+            <span class="badge b-primary">Key: regNo</span>
+          </div>
+          <div class="field-row">
+            <code>make, model</code>
+            <span class="badge b-success">Public</span>
+          </div>
+          <div class="field-row">
+            <code>ownerNIC</code>
+            <span class="badge b-warning">Indirect Ref &rarr; NIC</span>
+          </div>
+          <div class="field-row">
+            <code style="color:var(--subtle)">chassisNo</code>
+            <span style="color:var(--muted)">Resolves to <code>regNo</code></span>
+          </div>
+        </div>
+
+        <div class="connector">
+          <code>ownerNIC = nic</code>
+          <svg width="24" height="16" viewBox="0 0 24 16" fill="none" aria-hidden="true">
+            <line x1="2" y1="8" x2="20" y2="8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            <polyline points="15,3 21,8 15,13" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+
+        <div class="card">
+          <div class="obj-head">
+            <div>
+              <div class="obj-name">PersonInfo</div>
+              <div class="obj-prov">Provider: RGD (Registrar General)</div>
+            </div>
+            <span class="badge b-danger">Key: nic (Owner)</span>
+          </div>
+          <div class="field-row">
+            <code>fullName</code>
+            <span class="badge b-slate">Allowlist / Consent</span>
+          </div>
+          <div class="field-row">
+            <code>address</code>
+            <span class="badge b-danger">Requires Consent</span>
+          </div>
+          <div class="field-row">
+            <span style="color:var(--muted)">Exposed on <code>Vehicle</code> as</span>
+            <code>ownerAddress</code>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Three Core Cases -->
+    <section>
+      <div class="section-head">
+        <div>
+          <h2>The Three Core Cases</h2>
+          <p class="section-sub">Each case adds only what the query is missing</p>
+        </div>
+      </div>
+
+      <div class="cases-stack">
+        <!-- Case 1 -->
+        <article class="card">
+          <div class="case-head">
+            <div class="case-title-group">
+              <span class="case-num b-success">1</span>
+              <span class="case-title">Direct Key, No Consent Required</span>
+            </div>
+            <span class="badge b-success">0 lookups &middot; No consent &middot; 1 fetch</span>
+          </div>
+          <p class="case-desc">
+            The query carries the object's key (<code>regNo</code>) and requests only public fields. No owner needs to be found — the engine fetches straight from DMT.
+          </p>
+          <div class="case-body">
+            <div class="query-box">
+              <div class="mini-label">Consumer Query</div>
+              <pre>query {
+  vehicle(regNo: "WP CAB-1234") {
+    make
+    model
+  }
+}</pre>
+            </div>
+            <div class="steps">
+              <div class="step">
+                <span class="step-tag b-primary">PDP</span>
+                <div class="step-body"><code>make, model</code> are public &rarr; no consent needed.</div>
+              </div>
+              <div class="step">
+                <span class="step-tag b-success">Fetch DMT</span>
+                <div class="step-body"><code>vehicle(regNo: "WP CAB-1234") { make model }</code></div>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <!-- Case 2 -->
+        <article class="card">
+          <div class="case-head">
+            <div class="case-title-group">
+              <span class="case-num b-primary">2</span>
+              <span class="case-title">Direct Key, Consent Required</span>
+            </div>
+            <span class="badge b-primary">0 lookups &middot; Direct owner &middot; 1 fetch</span>
+          </div>
+          <p class="case-desc">
+            A requested field (<code>address</code>) requires consent, and the object's key (<code>nic</code>) <em>is</em> directly the owner's identifier. Consent is checked immediately with no lookup.
+          </p>
+          <div class="case-body">
+            <div class="query-box">
+              <div class="mini-label">Consumer Query</div>
+              <pre>query {
+  personInfo(nic: "199012345678") {
+    fullName
+    address
+  }
+}</pre>
+            </div>
+            <div class="steps">
+              <div class="step">
+                <span class="step-tag b-primary">PDP</span>
+                <div class="step-body"><code>PersonInfo.address</code> requires consent; owner <code>nic</code> is already in the query.</div>
+              </div>
+              <div class="step consent-step">
+                <span class="step-tag b-danger">Consent</span>
+                <div class="step-body">
+                  Owner <code>199012345678</code> &middot; Field <code>PersonInfo.address</code>
+                  <span class="return-val">If pending &rarr; stops here with <strong>CE_NOT_APPROVED</strong> (no data fetched).</span>
+                </div>
+              </div>
+              <div class="step post-consent">
+                <span class="step-tag b-success">Fetch RGD</span>
+                <div class="step-body"><code>personInfo(nic: "199012345678") { fullName address }</code></div>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <!-- Case 3 -->
+        <article class="card">
+          <div class="case-head">
+            <div class="case-title-group">
+              <span class="case-num b-warning">3</span>
+              <span class="case-title">Indirect Reference</span>
+            </div>
+            <div class="segmented subtle no-print">
+              <button type="button" id="btn-hop-1" class="seg-btn active" onclick="setHops(1)">1 hop: regNo &rarr; ownerNIC</button>
+              <button type="button" id="btn-hop-2" class="seg-btn" onclick="setHops(2)">2 hops: chassisNo &rarr; regNo &rarr; ownerNIC</button>
+            </div>
+          </div>
+          <p class="case-desc" id="case3-desc">
+            The object's key (<code>regNo</code>) is not enough to fetch <code>ownerAddress</code> or check consent. The needed key lives in <code>Vehicle.ownerNIC</code>, so the engine runs an identifier-only lookup on DMT first, verifies consent with that NIC, then fetches DMT and RGD in parallel.
+          </p>
+          <div class="case-body">
+            <div class="query-box">
+              <div class="mini-label">Consumer Query</div>
+              <pre id="case3-query">query {
+  vehicle(regNo: "WP CAB-1234") {
+    make
+    ownerAddress
+  }
+}</pre>
+            </div>
+            <div class="steps">
+              <div class="step">
+                <span class="step-tag b-primary">PDP</span>
+                <div class="step-body" id="case3-pdp"><code>make</code> is public; <code>ownerAddress</code> needs consent &amp; <code>nic</code> (missing).</div>
+              </div>
+
+              <div class="step hidden" id="case3-lookup-1">
+                <span class="step-tag b-warning">Lookup 1 &middot; DMT</span>
+                <div class="step-body">
+                  <code>vehicleByChassis(chassisNo: "NZE141-9876543") { regNo }</code>
+                  <span class="return-val">&rarr; returns <strong>"WP CAB-1234"</strong></span>
+                </div>
+              </div>
+
+              <div class="step">
+                <span class="step-tag b-warning" id="case3-lookup-nic-tag">Lookup &middot; DMT</span>
+                <div class="step-body">
+                  <code>vehicle(regNo: "WP CAB-1234") { ownerNIC }</code>
+                  <span class="return-val">&rarr; returns <strong>"197503334444"</strong> (identifier only — no data fields yet)</span>
+                </div>
+              </div>
+
+              <div class="step consent-step">
+                <span class="step-tag b-danger">Consent</span>
+                <div class="step-body">
+                  Owner <code>197503334444</code> &middot; Field <code>Vehicle.ownerAddress</code>
+                  <span class="return-val">If pending &rarr; stops here with <strong>CE_NOT_APPROVED</strong> (no data fetched, NIC never exposed).</span>
+                </div>
+              </div>
+
+              <div class="parallel-box post-consent">
+                <div class="parallel-head">
+                  <span class="step-tag b-success">Parallel Data Fetch</span>
+                  <span style="font-size:11.5px;color:var(--subtle)">Fetched once, merged into response</span>
+                </div>
+                <div class="parallel-grid">
+                  <div class="parallel-call">
+                    <div class="prov">DMT (using regNo)</div>
+                    <code>vehicle(regNo: "WP CAB-1234") { make }</code>
+                  </div>
+                  <div class="parallel-call">
+                    <div class="prov">RGD (using ownerNIC)</div>
+                    <code>personInfo(nic: "197503334444") { address }</code>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- Visual Key Graph -->
+    <section class="card">
+      <div class="section-head" style="margin-bottom:6px">
+        <h2>One Graph Solves All Three Cases</h2>
+        <span class="section-sub">Simpler queries simply enter further to the right</span>
+      </div>
+      <p class="case-desc" style="margin-bottom:10px">
+        Nodes are keys. <strong>Solid arrows</strong> are identifier-only lookup hops; <strong>dashed arrows</strong> are what consumes a key (provider data calls and the Consent Engine).
+      </p>
+
+      <div class="svg-wrap">
+        <svg viewBox="0 0 820 250" width="100%" style="min-width:640px;display:block;height:auto" role="img" aria-label="Key resolution graph">
+          <defs>
+            <marker id="arr-primary" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--primary)" />
+            </marker>
+            <marker id="arr-success" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--success)" />
+            </marker>
+            <marker id="arr-danger" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--danger)" />
+            </marker>
+          </defs>
+
+          <text x="95" y="16" text-anchor="middle" font-size="12" fill="var(--subtle)">Multi-hop entry</text>
+          <text x="385" y="16" text-anchor="middle" font-size="12" fill="var(--subtle)">Case 1 &amp; Case 3 entry</text>
+          <text x="675" y="16" text-anchor="middle" font-size="12" fill="var(--subtle)">Case 2 entry</text>
+
+          <rect x="20" y="28" width="150" height="54" rx="9" fill="var(--surface-subtle)" stroke="var(--border)" stroke-width="1.5" />
+          <text x="95" y="51" text-anchor="middle" font-size="14" font-weight="700" font-family="SF Mono, Menlo, monospace" fill="var(--fg)">chassisNo</text>
+          <text x="95" y="70" text-anchor="middle" font-size="12" fill="var(--subtle)">indirect key</text>
+
+          <line x1="170" y1="55" x2="305" y2="55" stroke="var(--primary)" stroke-width="2" marker-end="url(#arr-primary)" />
+          <text x="238" y="44" text-anchor="middle" font-size="12" font-weight="700" fill="var(--primary)">Lookup 1 (DMT)</text>
+          <text x="238" y="73" text-anchor="middle" font-size="12" font-family="SF Mono, Menlo, monospace" fill="var(--muted)">{ regNo }</text>
+
+          <rect x="310" y="28" width="150" height="54" rx="9" fill="var(--primary-bg)" stroke="var(--primary)" stroke-width="1.75" />
+          <text x="385" y="51" text-anchor="middle" font-size="14" font-weight="700" font-family="SF Mono, Menlo, monospace" fill="var(--fg)">regNo</text>
+          <text x="385" y="70" text-anchor="middle" font-size="12" fill="var(--primary)">object key (DMT)</text>
+
+          <line x1="460" y1="55" x2="595" y2="55" stroke="var(--primary)" stroke-width="2" marker-end="url(#arr-primary)" />
+          <text x="528" y="44" text-anchor="middle" font-size="12" font-weight="700" fill="var(--primary)">Lookup 2 (DMT)</text>
+          <text x="528" y="73" text-anchor="middle" font-size="12" font-family="SF Mono, Menlo, monospace" fill="var(--muted)">{ ownerNIC }</text>
+
+          <rect x="600" y="28" width="150" height="54" rx="9" fill="var(--danger-bg)" stroke="var(--danger)" stroke-width="1.75" />
+          <text x="675" y="51" text-anchor="middle" font-size="14" font-weight="700" font-family="SF Mono, Menlo, monospace" fill="var(--fg)">nic</text>
+          <text x="675" y="70" text-anchor="middle" font-size="12" fill="var(--danger)">primary owner key</text>
+
+          <line x1="385" y1="82" x2="385" y2="174" stroke="var(--success)" stroke-width="1.75" stroke-dasharray="5 4" marker-end="url(#arr-success)" />
+          <text x="373" y="134" text-anchor="end" font-size="12" font-family="SF Mono, Menlo, monospace" fill="var(--muted)">vehicle(regNo)</text>
+
+          <line x1="640" y1="82" x2="578" y2="174" stroke="var(--success)" stroke-width="1.75" stroke-dasharray="5 4" marker-end="url(#arr-success)" />
+          <text x="598" y="134" text-anchor="end" font-size="12" font-family="SF Mono, Menlo, monospace" fill="var(--muted)">personInfo(nic)</text>
+
+          <line x1="705" y1="82" x2="735" y2="174" stroke="var(--danger)" stroke-width="1.75" stroke-dasharray="5 4" marker-end="url(#arr-danger)" />
+          <text x="735" y="134" text-anchor="start" font-size="12" fill="var(--danger)">owner = nic</text>
+
+          <rect x="305" y="180" width="160" height="54" rx="9" fill="var(--success-bg)" stroke="var(--success-border)" stroke-width="1.5" />
+          <text x="385" y="203" text-anchor="middle" font-size="13" font-weight="700" fill="var(--fg)">DMT Data Fetch</text>
+          <text x="385" y="222" text-anchor="middle" font-size="12" font-family="SF Mono, Menlo, monospace" fill="var(--muted)">make, model</text>
+
+          <rect x="490" y="180" width="160" height="54" rx="9" fill="var(--success-bg)" stroke="var(--success-border)" stroke-width="1.5" />
+          <text x="570" y="203" text-anchor="middle" font-size="13" font-weight="700" fill="var(--fg)">RGD Data Fetch</text>
+          <text x="570" y="222" text-anchor="middle" font-size="12" font-family="SF Mono, Menlo, monospace" fill="var(--muted)">fullName, address</text>
+
+          <rect x="668" y="180" width="140" height="54" rx="9" fill="var(--danger-bg)" stroke="var(--danger-border)" stroke-width="1.5" />
+          <text x="738" y="203" text-anchor="middle" font-size="13" font-weight="700" fill="var(--danger)">Consent Engine</text>
+          <text x="738" y="222" text-anchor="middle" font-size="12" fill="var(--muted)">approve / pending</text>
+        </svg>
+      </div>
+
+      <div class="callouts-2">
+        <div class="callout">
+          <strong>1. A provider may need a key the query lacks.</strong> DMT needs <code>regNo</code> and RGD needs <code>nic</code> — this holds even without consent (e.g., querying <code>make</code> by <code>chassisNo</code>).
+        </div>
+        <div class="callout">
+          <strong>2. Consent always needs the owner's primary ID.</strong> Whenever any field requires consent, the Consent Engine needs <code>nic</code> — even if no provider needs it.
+        </div>
+      </div>
+
+      <div class="pipeline-grid">
+        <div class="pipe-step">
+          <div class="pipe-title" style="color:var(--primary)">1. Policy (PDP)</div>
+          <div class="pipe-desc">Determine allowed fields and flag which require consent.</div>
+        </div>
+        <div class="pipe-step">
+          <div class="pipe-title" style="color:var(--warning)">2. Key Lookups</div>
+          <div class="pipe-desc">Resolve every missing provider key and owner NIC in dependency order.</div>
+        </div>
+        <div class="pipe-step">
+          <div class="pipe-title" style="color:var(--danger)">3. Consent Check</div>
+          <div class="pipe-desc">Call Consent Engine with the owner NIC if any field requires it.</div>
+        </div>
+        <div class="pipe-step">
+          <div class="pipe-title" style="color:var(--success)">4. Parallel Fetch</div>
+          <div class="pipe-desc">Fetch all provider data once in parallel and merge the response.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Core Rules -->
+    <section style="margin-bottom:0">
+      <div class="section-head">
+        <h2>Core Rules &amp; Guarantees</h2>
+      </div>
+      <div class="rules-grid">
+        <div class="rule-card">
+          <div class="rule-title">Identifier-only lookups</div>
+          <p class="rule-desc">No data field is ever fetched before consent — even from a provider the query also reads data from. Lookups are ordinary GraphQL queries.</p>
+        </div>
+        <div class="rule-card">
+          <div class="rule-title">Single parallel fetch</div>
+          <p class="rule-desc">All data calls run together in one parallel stage after consent passes, so no field is fetched twice.</p>
+        </div>
+        <div class="rule-card">
+          <div class="rule-title">Stateless retries</div>
+          <p class="rule-desc">While consent is pending, the request ends with <code>CE_NOT_APPROVED</code> and stores nothing. Retries re-run lookups and catch ownership changes.</p>
+        </div>
+        <div class="rule-card">
+          <div class="rule-title">No identifier leakage</div>
+          <p class="rule-desc">Resolved IDs never appear in pending responses or consent links, and only appear in the final response if requested and permitted.</p>
+        </div>
+        <div class="rule-card">
+          <div class="rule-title">Fail closed</div>
+          <p class="rule-desc">If a lookup fails or finds no match, every field that depends on it is denied.</p>
+        </div>
+        <div class="rule-card">
+          <div class="rule-title">1:1 hop scope</div>
+          <p class="rule-desc">Each configured lookup hop maps a single key to a single key; multi-owner or collection resolution is outside this flow.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    function setHops(hops) {
+      const b1 = document.getElementById('btn-hop-1');
+      const b2 = document.getElementById('btn-hop-2');
+      const desc = document.getElementById('case3-desc');
+      const q = document.getElementById('case3-query');
+      const pdp = document.getElementById('case3-pdp');
+      const l1 = document.getElementById('case3-lookup-1');
+      const nicTag = document.getElementById('case3-lookup-nic-tag');
+
+      if (hops === 1) {
+        b1.classList.add('active'); b2.classList.remove('active');
+        desc.innerHTML = 'The object\'s key (<code>regNo</code>) is not enough to fetch <code>ownerAddress</code> or check consent. The needed key lives in <code>Vehicle.ownerNIC</code>, so the engine runs an identifier-only lookup on DMT first, verifies consent with that NIC, then fetches DMT and RGD in parallel.';
+        q.textContent = 'query {\n  vehicle(regNo: "WP CAB-1234") {\n    make\n    ownerAddress\n  }\n}';
+        pdp.innerHTML = '<code>make</code> is public; <code>ownerAddress</code> needs consent &amp; <code>nic</code> (missing).';
+        l1.classList.add('hidden');
+        nicTag.textContent = 'Lookup · DMT';
+      } else {
+        b2.classList.add('active'); b1.classList.remove('active');
+        desc.innerHTML = 'The exact same pattern chains across multiple hops: when the query carries <code>chassisNo</code>, Lookup 1 resolves <code>regNo</code> (for DMT) and Lookup 2 resolves <code>ownerNIC</code> (for RGD and the Consent Engine).';
+        q.textContent = 'query {\n  vehicle(chassisNo: "NZE141-9876543") {\n    make\n    ownerAddress\n  }\n}';
+        pdp.innerHTML = '<code>make</code> needs <code>regNo</code>; <code>ownerAddress</code> needs consent &amp; <code>nic</code>. Both are missing.';
+        l1.classList.remove('hidden');
+        nicTag.textContent = 'Lookup 2 · DMT';
+      }
+    }
+
+    function setConsent(state) {
+      const ba = document.getElementById('btn-approved');
+      const bp = document.getElementById('btn-pending');
+      const cSteps = document.querySelectorAll('.consent-step');
+      const pSteps = document.querySelectorAll('.post-consent');
+
+      if (state === 'approved') {
+        ba.classList.add('active'); bp.classList.remove('active');
+        cSteps.forEach((el) => el.classList.remove('blocked'));
+        pSteps.forEach((el) => el.classList.remove('dimmed'));
+      } else {
+        bp.classList.add('active'); ba.classList.remove('active');
+        cSteps.forEach((el) => el.classList.add('blocked'));
+        pSteps.forEach((el) => el.classList.add('dimmed'));
+      }
+    }
+
+    function toggleTheme() {
+      const dark = document.documentElement.classList.toggle('dark');
+      document.getElementById('theme-btn').textContent = dark ? 'Light Mode' : 'Dark Mode';
+    }
+  </script>
+</body>
+</html>
