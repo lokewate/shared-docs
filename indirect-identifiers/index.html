@@ -882,21 +882,24 @@
         </div>
         <div class="pipe-step">
           <div class="pipe-title" style="color:var(--warning)">2. Key Lookups</div>
-          <div class="pipe-desc">Resolve every missing provider key and owner NIC in dependency order.</div>
+          <div class="pipe-desc">Resolve every missing provider key and owner consent ID in dependency order.</div>
         </div>
         <div class="pipe-step">
           <div class="pipe-title" style="color:var(--danger)">3. Consent Check</div>
-          <div class="pipe-desc">Call Consent Engine with the owner NIC if any field requires it.</div>
+          <div class="pipe-desc">Call Consent Engine with the owner's consent ID if any field requires it.</div>
         </div>
         <div class="pipe-step">
           <div class="pipe-title" style="color:var(--success)">4. Parallel Fetch</div>
           <div class="pipe-desc">Fetch all provider data once in parallel and merge the response.</div>
         </div>
       </div>
+      <p class="section-sub" style="margin-top:12px">
+        Key-to-owner resolution is declared per object in the schema mapping — there is no global <code>ownerIdArgument</code>, so multi-object GraphQL queries resolve each object independently.
+      </p>
     </section>
 
     <!-- Core Rules -->
-    <section style="margin-bottom:0">
+    <section>
       <div class="section-head">
         <h2>Core Rules &amp; Guarantees</h2>
       </div>
@@ -910,8 +913,8 @@
           <p class="rule-desc">All data calls run together in one parallel stage after consent passes, so no field is fetched twice.</p>
         </div>
         <div class="rule-card">
-          <div class="rule-title">Stateless retries</div>
-          <p class="rule-desc">While consent is pending, the request ends with <code>CE_NOT_APPROVED</code> and stores nothing. Retries re-run lookups and catch ownership changes.</p>
+          <div class="rule-title">Stateless &amp; all-or-nothing</div>
+          <p class="rule-desc">While consent is pending, the request ends with <code>CE_NOT_APPROVED</code> before any fetch (query public fields separately if needed immediately). Retries re-run lookups and catch ownership changes.</p>
         </div>
         <div class="rule-card">
           <div class="rule-title">No identifier leakage</div>
@@ -924,6 +927,21 @@
         <div class="rule-card">
           <div class="rule-title">1:1 hop scope</div>
           <p class="rule-desc">Each configured lookup hop maps a single key to a single key; multi-owner or collection resolution is outside this flow.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Design Notes -->
+    <section style="margin-bottom:0">
+      <div class="section-head">
+        <h2>Design Notes</h2>
+      </div>
+      <div class="callouts-2" style="margin-bottom:0">
+        <div class="callout">
+          <strong>Why pre-flight lookup instead of fetch-and-hold:</strong> OpenNDX never receives or buffers protected data before consent, stays stateless across retries, and requires no new provider APIs.
+        </div>
+        <div class="callout">
+          <strong>Future — Persistent Pseudonyms:</strong> <code>nic</code> is only an example consent ID here. Department-scoped pseudonyms fit into the same lookup graph as one more hop (e.g., <code>regNo &rarr; deptPseudonym &rarr; consentID</code>) without making NIC a universal key.
         </div>
       </div>
     </section>
