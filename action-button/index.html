@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Action Button — Simplified Design Proposal</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --surface: #f1f5f9;
+      --border: #e2e8f0;
+      --border-subtle: #edf2f7;
+      --fg: #0f172a;
+      --muted: #475569;
+      --code: #0f172a;
+      --code-bg: #f1f5f9;
+      --primary: #2563eb;
+      --primary-fg: #ffffff;
+      --primary-tint: rgba(37, 99, 235, 0.1);
+      --primary-border: rgba(37, 99, 235, 0.28);
+      --success: #15803d;
+      --success-tint: rgba(21, 128, 61, 0.1);
+      --success-border: rgba(21, 128, 61, 0.28);
+      --warning: #b45309;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg: #0b1120;
+        --card: #111827;
+        --surface: #1e293b;
+        --border: #263244;
+        --border-subtle: #1e293b;
+        --fg: #f1f5f9;
+        --muted: #94a3b8;
+        --code: #e2e8f0;
+        --code-bg: #1e293b;
+        --primary: #60a5fa;
+        --primary-fg: #0b1120;
+        --primary-tint: rgba(96, 165, 250, 0.14);
+        --primary-border: rgba(96, 165, 250, 0.34);
+        --success: #4ade80;
+        --success-tint: rgba(74, 222, 128, 0.14);
+        --success-border: rgba(74, 222, 128, 0.34);
+        --warning: #fbbf24;
+      }
+    }
+
+    :root[data-theme="dark"] {
+      --bg: #0b1120;
+      --card: #111827;
+      --surface: #1e293b;
+      --border: #263244;
+      --border-subtle: #1e293b;
+      --fg: #f1f5f9;
+      --muted: #94a3b8;
+      --code: #e2e8f0;
+      --code-bg: #1e293b;
+      --primary: #60a5fa;
+      --primary-fg: #0b1120;
+      --primary-tint: rgba(96, 165, 250, 0.14);
+      --primary-border: rgba(96, 165, 250, 0.34);
+      --success: #4ade80;
+      --success-tint: rgba(74, 222, 128, 0.14);
+      --success-border: rgba(74, 222, 128, 0.34);
+      --warning: #fbbf24;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      font-size: 14px;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12px;
+      color: var(--code);
+      background: var(--code-bg);
+      padding: 1px 5px;
+      border-radius: 5px;
+    }
+
+    .container {
+      max-width: 1060px;
+      margin: 0 auto;
+      padding: 28px 20px 44px;
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+    }
+
+    /* Header */
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .header-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      margin-bottom: 8px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      border: 1px solid var(--success-border);
+      background: var(--success-tint);
+      color: var(--success);
+    }
+
+    .muted { color: var(--muted); }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: 24px;
+      line-height: 1.25;
+      letter-spacing: -0.02em;
+      font-weight: 700;
+    }
+
+    .lead {
+      margin: 0;
+      max-width: 700px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+    .lead strong { color: var(--fg); font-weight: 600; }
+
+    .header-actions {
+      display: flex;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    button {
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      border-radius: 8px;
+      padding: 7px 12px;
+      cursor: pointer;
+      transition: opacity 0.15s ease, border-color 0.15s ease;
+    }
+    button:hover { opacity: 0.9; }
+
+    .btn-secondary {
+      background: var(--card);
+      color: var(--fg);
+      border: 1px solid var(--border);
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: var(--primary-fg);
+      border: 1px solid var(--primary);
+    }
+
+    /* Cards & Sections */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+    }
+
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 14px;
+      margin-bottom: 16px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .section-title {
+      margin: 0;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .section-sub {
+      margin: 3px 0 0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .tab {
+      background: var(--bg);
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+    .tab[aria-selected="true"] {
+      background: var(--primary);
+      color: var(--primary-fg);
+      border-color: var(--primary);
+    }
+
+    /* 5-stage grid */
+    .stages {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    @media (max-width: 980px) {
+      .stages { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 600px) {
+      .stages { grid-template-columns: 1fr; }
+    }
+
+    .stage {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .stage-label {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      color: var(--primary);
+    }
+    .stage-label.warn { color: var(--warning); }
+
+    .stage p {
+      margin: 0;
+      font-size: 12.5px;
+      line-height: 1.5;
+    }
+
+    .stage-foot {
+      margin-top: auto;
+      padding-top: 10px;
+      border-top: 1px solid var(--border-subtle);
+      font-size: 12px;
+    }
+
+    .mono-block {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12px;
+      color: var(--code);
+      word-break: break-word;
+      line-height: 1.45;
+    }
+
+    .stage ul {
+      margin: 0;
+      padding-left: 16px;
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    /* Step 2 Params Callout */
+    .params-box {
+      margin-top: 14px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+    }
+
+    .params-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+      font-size: 12px;
+    }
+
+    .params-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    @media (max-width: 720px) {
+      .params-grid { grid-template-columns: 1fr; }
+    }
+
+    .param-item {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 12px;
+    }
+    .param-key {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-weight: 700;
+      color: var(--primary);
+      margin-bottom: 4px;
+    }
+    .param-item p {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+    .param-item strong { color: var(--fg); }
+
+    /* Two-column Kept vs Cut */
+    .two-col {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+    @media (max-width: 760px) {
+      .two-col { grid-template-columns: 1fr; }
+    }
+
+    .card h3 {
+      margin: 0 0 12px;
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    .bullet-list {
+      margin: 0;
+      padding-left: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+    .bullet-list strong { color: var(--fg); }
+
+    .cut-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .cut-item {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 12.5px;
+    }
+    .cut-item .cut-title {
+      font-weight: 600;
+      color: var(--fg);
+      margin-bottom: 3px;
+    }
+    .cut-item .cut-desc {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    /* Question */
+    .question-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+    .question-title {
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+    .question-detail {
+      margin: 0;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #ffffff !important; color: #0f172a !important; }
+      .card, .stage, .params-box, .cut-item, .question-box { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+
+    <!-- Header -->
+    <header class="header">
+      <div>
+        <div class="header-meta">
+          <span class="pill">Simplified v1 Proposal</span>
+          <span class="muted">TNSW Action Button · Direct Signed Internal Routes</span>
+        </div>
+        <h1>Generic Action Button — Keep It Simple</h1>
+        <p class="lead">
+          Every action button calls <strong>one allowlisted internal route directly</strong>
+          (signed via <code>core/hmacsign</code>) and returns <strong>standard TNSW JSON</strong>—with no forced
+          <code>/api/v1/actions/*</code> prefix, no central proxy, no direct external proxying, and no
+          <code>RequestBuilder</code>.
+        </p>
+      </div>
+      <div class="header-actions no-print">
+        <button id="themeBtn" type="button" class="btn-secondary">Toggle Theme</button>
+        <button id="printBtn" type="button" class="btn-secondary">Print / Save PDF</button>
+      </div>
+    </header>
+
+    <!-- 5-Stage Lifecycle -->
+    <section class="card">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title">The 5-Stage Lifecycle</h2>
+          <p class="section-sub">
+            Compare an internal TNSW route vs. a separate internal integration service (routed behind our gateway) calling an external API.
+          </p>
+        </div>
+        <div class="tabs no-print" role="tablist">
+          <button type="button" data-scenario="cancel" role="tab" aria-selected="true" class="tab">
+            Change Payment Method (TNSW)
+          </button>
+          <button type="button" data-scenario="integration" role="tab" aria-selected="false" class="tab">
+            Internal Integration Service → External API
+          </button>
+        </div>
+      </div>
+
+      <div class="stages">
+        <div class="stage">
+          <span class="stage-label">1. DEFINE &amp; RENDER</span>
+          <p id="s1Desc"></p>
+          <div id="s1Code" class="stage-foot mono-block"></div>
+        </div>
+
+        <div class="stage">
+          <span class="stage-label">2. SENT TO BROWSER</span>
+          <p id="s2Desc"></p>
+          <div id="s2Code" class="stage-foot mono-block"></div>
+        </div>
+
+        <div class="stage">
+          <span class="stage-label">3. CLICK → ROUTE</span>
+          <p id="s3Desc"></p>
+          <div class="stage-foot">
+            <ul id="s3Checks"></ul>
+          </div>
+        </div>
+
+        <div class="stage">
+          <span class="stage-label">4. RESPONSE</span>
+          <p id="s4Desc"></p>
+          <div id="s4Badge" class="stage-foot"></div>
+        </div>
+
+        <div class="stage">
+          <span class="stage-label warn">5. BROWSER AFTER</span>
+          <p id="s5Desc"></p>
+          <div id="s5Hint" class="stage-foot mono-block"></div>
+        </div>
+      </div>
+
+      <!-- Step 2 Signed URL Params -->
+      <div class="params-box">
+        <div class="params-head">
+          <strong>Step 2 Detail — What <code>?exp=…&amp;kid=…&amp;sig=…</code> means</strong>
+          <span class="muted"><code>JWT sub</code> is signed but never placed in the URL</span>
+        </div>
+        <div class="params-grid">
+          <div class="param-item">
+            <div class="param-key">exp</div>
+            <p>
+              <strong>Expiry</strong> — Unix timestamp (UTC seconds) computed from <code>expires_in</code> (default <code>10m</code>).
+              Checked <em>after</em> signature verification so expired links show a clear "please refresh" error (no silent auto-rerun).
+            </p>
+          </div>
+          <div class="param-item">
+            <div class="param-key">kid</div>
+            <p>
+              <strong>Key ID</strong> — selects which signing secret from <code>actions.signing.keys[]</code> to verify with
+              (enables zero-downtime key rotation).
+            </p>
+          </div>
+          <div class="param-item">
+            <div class="param-key">sig</div>
+            <p>
+              <strong>HMAC-SHA256</strong> over <code>action | method | escaped path | sorted query | exp | JWT sub</code>.
+              Editing <code>PAY-123</code> or switching users fails verification.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Kept vs Cut -->
+    <section class="two-col">
+      <div class="card">
+        <h3>What v1 Keeps (Flexible &amp; Minimal)</h3>
+        <ul class="bullet-list">
+          <li>
+            <strong>Any allowlisted internal path:</strong> Guarded by <code>actions.allowedPrefixes</code>
+            (no forced <code>/api/v1/actions/*</code> prefix). Works for routes in TNSW <em>or</em> separate internal integration services routed behind our Ingress / API gateway.
+          </li>
+          <li>
+            <strong>Signature-first middleware (<code>signedurl.Require</code>):</strong> Verifies HMAC via
+            <code>core/hmacsign</code> first (invalid → opaque <code>403</code>), then checks <code>exp</code>
+            (default <code>10m</code>; expired → clear "please refresh" message, never silent auto-rerun). Read-only viewers never receive signed handles at render time.
+          </li>
+          <li>
+            <strong>Standard TNSW JSON responses (<code>httputil.JSON</code> / <code>httputil.Error</code>):</strong>
+            Matches every existing TNSW endpoint and works out of the box with <code>http.ts</code>—no custom envelope wrapper needed.
+          </li>
+          <li>
+            <strong>External calls stay server-side:</strong> Internal routes own M2M/API keys, caching, form validation,
+            and response filtering (mapping external <code>401/403</code> to <code>502</code>).
+          </li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h3>Deliberately Cut vs. Dec 10th Proposal</h3>
+        <div class="cut-list">
+          <div class="cut-item">
+            <div class="cut-title">Central <code>/api/v1/actions/{id}</code> proxy, loopback hop &amp; custom envelope</div>
+            <div class="cut-desc">Browser calls the internal route directly and gets standard <code>httputil</code> JSON—no double HTTP hop or click-time manifest version <code>v</code> lookup.</div>
+          </div>
+          <div class="cut-item">
+            <div class="cut-title">Direct external proxying (<code>endpoints[]</code>) &amp; browser-direct third-party URLs</div>
+            <div class="cut-desc">Too premature to generalize; routing through internal handlers keeps credentials isolated and avoids CORS/CSP and raw-schema issues.</div>
+          </div>
+          <div class="cut-item">
+            <div class="cut-title"><code>RequestBuilder</code> registry</div>
+            <div class="cut-desc">Normal Go handlers validate form input (returning clean <code>400</code> errors) and reshape request/response payloads directly.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    const SCENARIOS = {
+      cancel: {
+        s1Desc: 'Task Renderer reads /payment/reference_number (PAY-123), path-escapes it, checks allowedPrefixes, and signs the URL for JWT sub.',
+        s1Code: 'action: POST /api/v1/payments/checkouts/{ref}/cancel',
+        s2Desc: 'Browser receives label, element, method, signed href, body: "none", and refetch: true.',
+        s2Code: '{ method: "POST", href: "/api/v1/payments/checkouts/PAY-123/cancel?exp=...&kid=2026-12&sig=...", body: "none", refetch: true }',
+        s3Desc: 'Browser POSTs directly to the internal route with User JWT and no body.',
+        s3Checks: [
+          'withAuth + withScope + signedurl.Require (HMAC first; if expired → "please refresh")',
+          'Handler trusts PAY-123 (came signed for this user)',
+          'Calls Payment Service cancel; uses standard httputil.JSON / httputil.Error'
+        ],
+        s4Desc: 'Returns standard TNSW JSON (httputil.JSON / httputil.Error)—works out of the box with http.ts.',
+        s4Badge: 'Direct internal route · Standard httputil JSON',
+        s5Desc: 'Because refetch is true, the UI disables the button and polls GET /api/v1/tasks/{id} with short backoff until step_id changes, falling back to a Refresh banner after ~6s.',
+        s5Hint: 'refetch: true → auto-poll until step changes'
+      },
+      integration: {
+        s1Desc: 'Task Renderer resolves a path routed by our gateway to a separate internal integration service (e.g. /api/v1/integrations/fx/rates), checks allowedPrefixes, and signs it.',
+        s1Code: 'action: POST /api/v1/integrations/fx/rates  (body: "form")',
+        s2Desc: 'Browser receives the signed same-origin URL and body: "form". External hosts and API keys stay hidden.',
+        s2Code: '{ method: "POST", href: "/api/v1/integrations/fx/rates?exp=...&kid=2026-12&sig=...", body: "form" }',
+        s3Desc: 'Gateway routes the request to the separate internal integration service (no /actions prefix forced).',
+        s3Checks: [
+          'Verifies JWT, scope & HMAC (if expired → "please refresh" error)',
+          'Validates & reshapes form input (standard 400 httputil.Error)',
+          'Calls external API with M2M / API creds (never user JWT)'
+        ],
+        s4Desc: 'Integration service caches if helpful, filters fields, maps external 401/403 to 502, and returns standard TNSW JSON.',
+        s4Badge: 'Separate internal service behind gateway → Standard JSON',
+        s5Desc: 'No refetch—the form stays mounted and untouched while the UI displays the returned result or toast inline.',
+        s5Hint: 'refetch: false → stay on current form'
+      }
+    };
+
+    function renderScenario(key) {
+      const s = SCENARIOS[key];
+      document.querySelectorAll('.tab').forEach((btn) => {
+        btn.setAttribute('aria-selected', String(btn.dataset.scenario === key));
+      });
+      document.getElementById('s1Desc').textContent = s.s1Desc;
+      document.getElementById('s1Code').textContent = s.s1Code;
+      document.getElementById('s2Desc').textContent = s.s2Desc;
+      document.getElementById('s2Code').textContent = s.s2Code;
+      document.getElementById('s3Desc').textContent = s.s3Desc;
+
+      const ul = document.getElementById('s3Checks');
+      ul.innerHTML = '';
+      s.s3Checks.forEach((item) => {
+        const li = document.createElement('li');
+        li.textContent = item;
+        ul.appendChild(li);
+      });
+
+      document.getElementById('s4Desc').textContent = s.s4Desc;
+      document.getElementById('s4Badge').innerHTML = `<span class="badge">${s.s4Badge}</span>`;
+      document.getElementById('s5Desc').textContent = s.s5Desc;
+      document.getElementById('s5Hint').textContent = s.s5Hint;
+    }
+
+    document.querySelectorAll('.tab').forEach((btn) => {
+      btn.addEventListener('click', () => renderScenario(btn.dataset.scenario));
+    });
+
+    document.getElementById('printBtn').addEventListener('click', () => window.print());
+
+    document.getElementById('themeBtn').addEventListener('click', () => {
+      const root = document.documentElement;
+      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      const current = root.getAttribute('data-theme') || (prefersDark ? 'dark' : 'light');
+      root.setAttribute('data-theme', current === 'dark' ? 'light' : 'dark');
+    });
+
+    renderScenario('cancel');
+  </script>
+</body>
+</html>
